@@ -54,7 +54,7 @@ class DigitandoApp(ctk.CTk):
         super().__init__()
         self.title("Digitando | Curso de Digitação")
         self.geometry("1280x800")
-        self.minsize(1050, 700)
+        self.minsize(960, 680)
         self.configure(fg_color="#F4F6FA")
 
         self.progresso = carregar_progresso()
@@ -72,6 +72,8 @@ class DigitandoApp(ctk.CTk):
         self.erros = 0
         self.inicio = None
         self.finalizado = False
+        self._feedback_after = None
+        self._tecla_feedback = None
 
     def iniciar_pratica(self):
         """Inicia uma nova tentativa da lição e prepara o teclado."""
@@ -206,28 +208,29 @@ class DigitandoApp(ctk.CTk):
         ).grid(row=0, column=0, pady=(0, 10))
 
         teclado = ctk.CTkFrame(teclado_box, fg_color="transparent")
-        teclado.grid(row=1, column=0)
+        teclado.grid(row=1, column=0, sticky="ew")
         self.botoes = {}
-        teclas = list(DEDOS.keys())
-        for coluna, tecla in enumerate(teclas):
-            if tecla == " ":
-                teclado.grid_columnconfigure(coluna, minsize=132)
-                largura = 132
-            else:
-                teclado.grid_columnconfigure(coluna, minsize=52, uniform="teclas")
-                largura = 52
-
+        self._teclas_visuais = [
+            ("a", "A"), ("s", "S"), ("d", "D"), ("f", "F"),
+            ("g", "G"), ("h", "H"), ("j", "J"), ("k", "K"),
+            ("l", "L"), ("ç", "Ç"), (" ", "ESPAÇO"),
+            ("backspace", "⌫")
+        ]
+        for coluna, (chave, legenda) in enumerate(self._teclas_visuais):
+            teclado.grid_columnconfigure(coluna, weight=1, uniform="teclas")
             botao = ctk.CTkButton(
-                teclado, text="ESPAÇO" if tecla == " " else tecla.upper(),
-                width=largura, height=45, corner_radius=9,
-                fg_color="#F8FAFC", hover_color="#EAF1FF",
-                text_color="#334155", border_width=1,
-                border_color="#D9E0E8",
-                font=ctk.CTkFont(size=15, weight="bold"),
+                teclado, text=legenda, width=48, height=42,
+                corner_radius=9, fg_color="#F8FAFC",
+                hover_color="#EAF1FF", text_color="#334155",
+                border_width=1, border_color="#D9E0E8",
+                font=ctk.CTkFont(size=13, weight="bold"),
                 state="disabled"
             )
-            botao.grid(row=0, column=coluna, padx=3, pady=3)
-            self.botoes[tecla] = botao
+            botao.grid(row=0, column=coluna, sticky="ew", padx=2, pady=3)
+            self.botoes[chave] = botao
+
+        teclado.bind("<Configure>", self.ajustar_teclado_virtual)
+        self.after(100, self.ajustar_teclado_virtual)
 
         self.label_dedo = ctk.CTkLabel(
             painel, text="Próxima tecla: A  •  Dedo: mindinho esquerdo",
@@ -311,17 +314,99 @@ class DigitandoApp(ctk.CTk):
         label.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 9))
         return label
 
+    def ajustar_teclado_virtual(self, evento=None):
+        """Dimensiona as teclas para caberem na largura disponível."""
+        if not hasattr(self, "botoes"):
+            return
+        largura = self.botoes["a"].master.winfo_width()
+        if largura < 100:
+            return
+        espacamento = 4 * len(self._teclas_visuais)
+        largura_tecla = max(30, min(76, (largura - espacamento) // 13))
+        altura = max(30, min(48, int(largura_tecla * 0.78)))
+        fonte = max(9, min(15, int(largura_tecla * 0.23)))
+        for chave, botao in self.botoes.items():
+            fator = 1.7 if chave == " " else (1.35 if chave == "backspace" else 1.0)
+            botao.configure(
+                width=int(largura_tecla * fator),
+                height=altura,
+                font=ctk.CTkFont(size=fonte, weight="bold")
+            )
+
+    def identificar_tecla_visual(self, evento):
+        """Identifica letras, espaço, acentos e teclas especiais."""
+        char = (evento.char or "").lower()
+        if char in self.botoes:
+            return char
+        keysym = (evento.keysym or "").lower()
+        if keysym == "backspace":
+            return "backspace"
+        if keysym == "space":
+            return " "
+        if keysym == "ccedilla":
+            return "ç"
+        if keysym in ("dead_acute", "acute"):
+            return "´"
+        if keysym in ("dead_grave", "grave"):
+            return "grave"
+        if keysym in ("dead_tilde", "asciitilde"):
+            return "~"
+        if keysym in ("dead_circumflex", "asciicircum"):
+            return "^"
+        if keysym == "dead_diaeresis":
+            return "¨"
+        return char or keysym
+
+    def mostrar_feedback_tecla(self, tecla, correta):
+        """Destaca a tecla pressionada durante 200 milissegundos."""
+        if self._feedback_after is not None:
+            try:
+                self.after_cancel(self._feedback_after)
+            except tk.TclError:
+                pass
+        self._tecla_feedback = tecla
+        botao = self.botoes.get(tecla)
+        if botao:
+            cor = "#2563EB" if correta else "#DC2626"
+            botao.configure(
+                fg_color=cor, hover_color=cor,
+                text_color="#FFFFFF", border_color=cor
+            )
+        self._feedback_after = self.after(200, self.limpar_feedback_tecla)
+
+    def limpar_feedback_tecla(self):
+        self._feedback_after = None
+        self._tecla_feedback = None
+        self.atualizar_tela()
+
     def tecla_pressionada(self, evento):
+        tecla_visual = self.identificar_tecla_visual(evento)
+
         if self.finalizado:
+            if tecla_visual in self.botoes:
+                self.mostrar_feedback_tecla(tecla_visual, False)
             return "break"
-        tecla = evento.char.lower()
+
+        if tecla_visual == "backspace":
+            self.mostrar_feedback_tecla("backspace", False)
+            return "break"
+
+        tecla = (evento.char or "").lower()
+        if not tecla and evento.keysym.lower() == "space":
+            tecla = " "
         if tecla not in DEDOS:
+            if tecla_visual:
+                self.mostrar_feedback_tecla(tecla_visual, False)
             return "break"
+
         if self.inicio is None:
             self.inicio = time.time()
 
         esperada = TEXTO[self.posicao]
-        if tecla != esperada:
+        correta = tecla == esperada
+        self.mostrar_feedback_tecla(tecla_visual or tecla, correta)
+
+        if not correta:
             self.erros += 1
             self.mensagem.configure(
                 text=f"Ops! A próxima tecla é {esperada.upper()}. Tente novamente.",
@@ -357,12 +442,20 @@ class DigitandoApp(ctk.CTk):
 
         proxima = TEXTO[self.posicao] if self.posicao < len(TEXTO) else None
         for tecla, botao in self.botoes.items():
+            if tecla == self._tecla_feedback:
+                continue
             if tecla == proxima:
-                botao.configure(fg_color="#2563EB", text_color="#FFFFFF",
-                                border_width=2, border_color="#2563EB")
+                botao.configure(
+                    fg_color="#2563EB", hover_color="#2563EB",
+                    text_color="#FFFFFF", border_width=2,
+                    border_color="#2563EB"
+                )
             else:
-                botao.configure(fg_color="#F8FAFC", text_color="#334155",
-                                border_width=1, border_color="#D9E0E8")
+                botao.configure(
+                    fg_color="#F8FAFC", hover_color="#EAF1FF",
+                    text_color="#334155", border_width=1,
+                    border_color="#D9E0E8"
+                )
         if proxima is not None:
             dedo = DEDOS[proxima].replace("_", " ")
             dedo = "Polegar" if proxima == " " else dedo.title()
