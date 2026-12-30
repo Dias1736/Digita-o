@@ -230,29 +230,41 @@ class DigitandoApp(ctk.CTk):
         ).grid(row=0, column=0, pady=(0, 10))
 
         teclado = ctk.CTkFrame(teclado_box, fg_color="transparent")
-        teclado.grid(row=1, column=0, sticky="ew")
+        teclado.grid(row=1, column=0, sticky="nsew")
         self.botoes = {}
-        self._teclas_visuais = [
-            ("a", "A"), ("s", "S"), ("d", "D"), ("f", "F"),
-            ("g", "G"), ("h", "H"), ("j", "J"), ("k", "K"),
-            ("l", "L"), ("ç", "Ç"), (" ", "ESPAÇO"),
-            ("backspace", "⌫")
+        self.linhas_teclado = [
+            [("esc","Esc",1),("1","1",1),("2","2",1),("3","3",1),("4","4",1),("5","5",1),("6","6",1),("7","7",1),("8","8",1),("9","9",1),("0","0",1),("-","-",1),("=","=",1),("backspace","⌫",2)],
+            [("tab","Tab",1.5),("q","Q",1),("w","W",1),("e","E",1),("r","R",1),("t","T",1),("y","Y",1),("u","U",1),("i","I",1),("o","O",1),("p","P",1),("´","´",1),("[","[",1),("enter","Enter",1.8)],
+            [("caps","Caps",1.8),("a","A",1),("s","S",1),("d","D",1),("f","F",1),("g","G",1),("h","H",1),("j","J",1),("k","K",1),("l","L",1),("ç","Ç",1),("~","~",1),("] ","]",1)],
+            [("shift_l","Shift",2.2),("\\","\\",1),("z","Z",1),("x","X",1),("c","C",1),("v","V",1),("b","B",1),("n","N",1),("m","M",1),(",",",",1),(".", ".",1),(";",";",1),("/","/",1),("shift_r","Shift",2.2)],
+            [("ctrl","Ctrl",1.5),("win","Win",1.3),("alt","Alt",1.3),(" ","ESPAÇO",6),("altgr","AltGr",1.5),("ctrl_r","Ctrl",1.5)]
         ]
-        for coluna, (chave, legenda) in enumerate(self._teclas_visuais):
-            teclado.grid_columnconfigure(coluna, weight=1, uniform="teclas")
-            botao = ctk.CTkButton(
-                teclado, text=legenda, width=48, height=42,
-                corner_radius=9, fg_color="#F8FAFC",
-                hover_color="#EAF1FF", text_color="#334155",
-                border_width=1, border_color="#D9E0E8",
-                font=ctk.CTkFont(size=18, weight="bold"),
-                state="disabled"
-            )
-            botao.grid(row=0, column=coluna, sticky="ew", padx=2, pady=3)
-            self.botoes[chave] = botao
-
+        for linha, teclas in enumerate(self.linhas_teclado):
+            faixa = ctk.CTkFrame(teclado, fg_color="transparent")
+            faixa.grid(row=linha, column=0, sticky="ew")
+            for coluna, (chave, legenda, peso) in enumerate(teclas):
+                faixa.grid_columnconfigure(coluna, weight=max(1, int(peso * 2)))
+                botao = ctk.CTkButton(
+                    faixa, text=legenda, height=36, corner_radius=7,
+                    fg_color="#FFFFFF", hover_color="#F1F5F9",
+                    text_color="#172033", border_width=1,
+                    border_color="#CBD5E1",
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    state="disabled"
+                )
+                botao.grid(row=0, column=coluna, sticky="ew", padx=2, pady=2)
+                self.botoes[chave.strip()] = botao
+        self.teclado_frame = teclado
         teclado.bind("<Configure>", self.ajustar_teclado_virtual)
-        self.after(100, self.ajustar_teclado_virtual)
+        self.after(150, self.ajustar_teclado_virtual)
+
+        self.botao_esconder = ctk.CTkButton(
+            teclado_box, text="Ocultar letras", width=130, height=30,
+            command=self.alternar_letras, fg_color="#EEF2FF",
+            hover_color="#DBEAFE", text_color="#1D4ED8"
+        )
+        self.botao_esconder.grid(row=2, column=0, pady=(5, 0))
+        self.botao_esconder.grid_remove()
 
         self.label_dedo = ctk.CTkLabel(
             painel, text="Próxima tecla: A  •  Dedo: mindinho esquerdo",
