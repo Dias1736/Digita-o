@@ -202,6 +202,18 @@ class DigitandoApp(ctk.CTk):
         )
         self.mensagem.configure(text=resumo, text_color="#2563EB")
         self.focus_force()
+    def alternar_letras(self):
+        """Alterna a exibição das letras no teclado virtual para treino de memória."""
+        self.esconder_letras = not self.esconder_letras
+        teclas_letras = set("abcdefghijklmnopqrstuvwxyzç")
+        for linha in self.linhas_teclado:
+            for chave, legenda, _peso in linha:
+                if chave in teclas_letras and chave in self.botoes:
+                    self.botoes[chave].configure(text="" if self.esconder_letras else legenda)
+        self.botao_esconder.configure(
+            text="Mostrar letras" if self.esconder_letras else "Ocultar letras"
+        )
+        self.focus_force()
     def criar_interface(self):
         # Grade principal: menu, conteúdo central e painel de desempenho.
         self.grid_columnconfigure(0, minsize=72, weight=0)
