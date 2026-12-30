@@ -152,6 +152,11 @@ class DigitandoApp(ctk.CTk):
             topo, text="Treine. Evolua. Digite melhor.",
             text_color="#7B8798", font=ctk.CTkFont(size=13)
         ).grid(row=1, column=0, sticky="w", pady=(2, 0))
+        self.seletor_nivel = ctk.CTkOptionMenu(
+            topo, values=self.niveis, width=245, command=self.mudar_nivel
+        )
+        self.seletor_nivel.set(self.nivel_atual)
+        self.seletor_nivel.grid(row=0, column=1, rowspan=2, sticky="e")
 
         painel = ctk.CTkFrame(
             centro, fg_color="#FFFFFF", corner_radius=24,
@@ -511,6 +516,31 @@ class DigitandoApp(ctk.CTk):
         except OSError:
             mensagem = "Lição concluída! Não foi possível salvar o progresso."
         self.mensagem.configure(text=mensagem, text_color="#34D399")
+        self.after(900, self.proximo_exercicio)
+
+    def mudar_nivel(self, nivel):
+        self.nivel_atual = nivel
+        self.indice_exercicio = 0
+        self.texto_atual = EXERCICIOS[nivel][0]
+        self.iniciar_pratica()
+
+    def proximo_exercicio(self):
+        if not self.finalizado:
+            return
+        lista = EXERCICIOS[self.nivel_atual]
+        if self.indice_exercicio + 1 < len(lista):
+            self.indice_exercicio += 1
+            self.texto_atual = lista[self.indice_exercicio]
+            self.iniciar_pratica()
+            self.mensagem.configure(
+                text=f"Exercício {self.indice_exercicio + 1} de {len(lista)}.",
+                text_color="#2563EB"
+            )
+        else:
+            self.mensagem.configure(
+                text=f"Você concluiu os 10 exercícios de {self.nivel_atual}!",
+                text_color="#16A36A"
+            )
 
     def reiniciar_licao(self):
         self.reiniciar_estado()
