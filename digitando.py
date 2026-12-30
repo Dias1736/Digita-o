@@ -10,7 +10,15 @@ ctk.set_default_color_theme("blue")
 PASTA = Path(__file__).resolve().parent
 ARQUIVO_PROGRESO = PASTA / "progresso.json"
 
-TEXTO = "asdfg hjklç asdfg hjklç"
+EXERCICIOS = {
+    "Nível 1 — Teclas centrais": ["asdfg hjklç", "asdfg asdfg", "hjklç hjklç", "asdfg hjklç", "fghj fghj", "aa ss dd ff gg", "hh jj kk ll çç", "asdf hjkl", "fg hj çl", "asdfg hjklç asdfg"],
+    "Nível 2 — Fileira de cima": ["qwerty uiop", "qwerty qwerty", "uiop uiop", "qwe rty uio p", "qq ww ee rr tt", "yy uu ii oo pp", "wert wert", "tyui tyui", "poiuy poiuy", "qwertyuiop"],
+    "Nível 3 — Fileira de baixo": ["zxcvb nm", "zxcvb zxcvb", "nm nm nm", "zxcv bnm", "zz xx cc vv bb", "nn mm nn mm", "xcv xcv", "vbn vbn", "mnbvc mnbvc", "zxcvbnm zxcvbnm"],
+    "Nível 4 — Palavras": ["casa", "teclado", "janela", "escola", "programa", "python", "computador", "aprendizado", "digitação", "desenvolvimento"],
+    "Nível 5 — Frases com acentos e pontuação": ["A prática leva à perfeição.", "Você consegue aprender!", "Atenção: digite com calma.", "Hoje é um ótimo dia para estudar.", "Programar exige lógica e dedicação.", "Açúcar é uma palavra com cedilha?", "O rápido avanço da tecnologia é incrível.", "Olá, como você está?", "Aprender é construir novas oportunidades.", "Digite, revise e continue!"],
+    "Nível 6 — Números e símbolos": ["12345 67890", "09876 54321", "1 + 2 = 3", "10 - 4 = 6", "5 * 3 = 15", "20 / 4 = 5", "R$ 25,90", "2026-12-30", "(123) [456] {789}", "! @ # $ %"]
+}
+
 
 CORES = {
     "mindinho_esq": "#8B5CF6",
@@ -58,6 +66,10 @@ class DigitandoApp(ctk.CTk):
         self.configure(fg_color="#F4F6FA")
 
         self.progresso = carregar_progresso()
+        self.niveis = list(EXERCICIOS.keys())
+        self.nivel_atual = self.niveis[0]
+        self.indice_exercicio = 0
+        self.texto_atual = EXERCICIOS[self.nivel_atual][0]
         self.reiniciar_estado()
         self.criar_interface()
         self.atualizar_tela()
@@ -184,8 +196,8 @@ class DigitandoApp(ctk.CTk):
 
         self.area_texto = tk.Text(
             caixa, height=2, wrap="word",
-            font=("Segoe UI", 24, "bold"),
-            bg="#F8FAFD", fg="#8994A4",
+            font=("Segoe UI", 32, "bold"),
+            bg="#FFFFFF", fg="#111827",
             relief="flat", borderwidth=0,
             padx=14, pady=8, cursor="arrow", state="disabled",
             highlightthickness=0
@@ -402,7 +414,7 @@ class DigitandoApp(ctk.CTk):
         if self.inicio is None:
             self.inicio = time.time()
 
-        esperada = TEXTO[self.posicao]
+        esperada = self.texto_atual[self.posicao]
         correta = tecla == esperada
         self.mostrar_feedback_tecla(tecla_visual or tecla, correta)
 
@@ -417,7 +429,7 @@ class DigitandoApp(ctk.CTk):
 
         self.acertos += 1
         self.posicao += 1
-        if self.posicao == len(TEXTO):
+        if self.posicao == len(self.texto_atual):
             self.concluir_licao()
         else:
             self.mensagem.configure(
@@ -430,7 +442,7 @@ class DigitandoApp(ctk.CTk):
     def atualizar_tela(self):
         self.area_texto.configure(state="normal")
         self.area_texto.delete("1.0", "end")
-        for indice, caractere in enumerate(TEXTO):
+        for indice, caractere in enumerate(self.texto_atual):
             if indice < self.posicao:
                 tag = "correto"
             elif indice == self.posicao:
