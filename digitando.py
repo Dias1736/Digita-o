@@ -172,11 +172,12 @@ class DigitandoApp(ctk.CTk):
         for linha in range(8):
             painel.grid_rowconfigure(linha, weight=1 if linha == 4 else 0)
 
-        ctk.CTkLabel(
-            painel, text="LIÇÃO 1  •  FILEIRA CENTRAL",
+        self.label_aula = ctk.CTkLabel(
+            painel, text=f"AULA {self.aula_atual + 1:02d} • {self.aulas[self.aula_atual][0].upper()}",
             font=ctk.CTkFont(size=11, weight="bold"),
             text_color="#2563EB"
-        ).grid(row=0, column=0, padx=18, pady=(24, 6))
+        )
+        self.label_aula.grid(row=0, column=0, padx=18, pady=(24, 6))
 
         ctk.CTkLabel(
             painel, text="Pratique sua digitação com simplicidade",
