@@ -134,6 +134,74 @@ class DigitandoApp(ctk.CTk):
         self.progresso["melhor_ppm"] = max(self.progresso.get("melhor_ppm", 0), ppm)
         self.progresso["melhor_precisao"] = max(self.progresso.get("melhor_precisao", 0), round(precisao, 1))
         salvar_progresso(self.progresso)
+    def abrir_aulas(self):
+        """Abre a lista de aulas e permite selecionar uma aula liberada."""
+        janela = ctk.CTkToplevel(self)
+        janela.title("Aulas de digitação")
+        janela.geometry("440x560")
+        janela.minsize(340, 400)
+        janela.transient(self)
+        janela.grab_set()
+
+        topo = ctk.CTkFrame(janela, fg_color="transparent")
+        topo.pack(fill="x", padx=16, pady=(16, 8))
+        ctk.CTkLabel(topo, text="Suas aulas", font=ctk.CTkFont(size=22, weight="bold"),
+                     text_color="#182230").pack(anchor="w")
+        ctk.CTkLabel(topo, text="Conclua cada aula com pelo menos 90% de precisão.",
+                     text_color="#7B8798").pack(anchor="w", pady=(3, 0))
+
+        lista = ctk.CTkScrollableFrame(janela, fg_color="#F7F9FC", corner_radius=14)
+        lista.pack(fill="both", expand=True, padx=14, pady=(4, 14))
+        liberada = max(0, min(self.progresso.get("aula_liberada", 0), len(self.aulas) - 1))
+        concluidas = set(self.progresso.get("aulas_concluidas", []))
+
+        for indice, (titulo, _texto) in enumerate(self.aulas):
+            bloqueada = indice > liberada
+            if indice in concluidas:
+                prefixo = "✓"
+            elif bloqueada:
+                prefixo = "🔒"
+            else:
+                prefixo = "▶"
+            botao = ctk.CTkButton(
+                lista, text=f"{prefixo}  Aula {indice + 1:02d} — {titulo}",
+                anchor="w", height=42, corner_radius=10,
+                fg_color="#E8EDF5" if bloqueada else "#FFFFFF",
+                hover_color="#EAF1FF", text_color="#98A2B3" if bloqueada else "#263445",
+                border_width=1, border_color="#E1E7EF",
+                state="disabled" if bloqueada else "normal",
+                command=lambda i=indice: self._selecionar_aula_da_lista(i, janela)
+            )
+            botao.pack(fill="x", padx=5, pady=4)
+
+    def _selecionar_aula_da_lista(self, indice, janela=None):
+        """Seleciona a aula, atualiza o conteúdo e inicia a prática."""
+        if indice > self.progresso.get("aula_liberada", 0):
+            return
+        self.aula_atual = indice
+        self.texto_atual = self.aulas[indice][1]
+        self.progresso["aula_atual"] = indice
+        salvar_progresso(self.progresso)
+        if janela is not None and janela.winfo_exists():
+            janela.destroy()
+        self.label_aula.configure(
+            text=f"AULA {indice + 1:02d} • {self.aulas[indice][0].upper()}"
+        )
+        self.iniciar_pratica()
+
+    def mostrar_progresso(self):
+        """Mostra um resumo simples do progresso salvo."""
+        concluidas = len(set(self.progresso.get("aulas_concluidas", [])))
+        total = len(self.aulas)
+        melhor_ppm = self.progresso.get("melhor_ppm", 0)
+        melhor_precisao = self.progresso.get("melhor_precisao", 0)
+        resumo = (
+            f"Aulas concluídas: {concluidas}/{total}\\n"
+            f"Melhor velocidade: {melhor_ppm} PPM\\n"
+            f"Melhor precisão: {melhor_precisao}%"
+        )
+        self.mensagem.configure(text=resumo, text_color="#2563EB")
+        self.focus_force()
     def criar_interface(self):
         # Grade principal: menu, conteúdo central e painel de desempenho.
         self.grid_columnconfigure(0, minsize=72, weight=0)
