@@ -457,7 +457,7 @@ class DigitandoApp(ctk.CTk):
             self.area_texto.insert("end", caractere, tag)
         self.area_texto.configure(state="disabled")
 
-        proxima = TEXTO[self.posicao] if self.posicao < len(TEXTO) else None
+        proxima = self.texto_atual[self.posicao].lower() if self.posicao < len(self.texto_atual) else None
         for tecla, botao in self.botoes.items():
             if tecla == self._tecla_feedback:
                 continue
@@ -493,7 +493,7 @@ class DigitandoApp(ctk.CTk):
         if hasattr(self, "label_tempo"):
             segundos = int(time.time() - self.inicio) if self.inicio else 0
             self.label_tempo.configure(text=f"{segundos // 60:02d}:{segundos % 60:02d}")
-        percentual = self.posicao / len(TEXTO)
+        percentual = self.posicao / len(self.texto_atual)
         self.barra.set(percentual)
         self.label_progresso.configure(
             text=f"Progresso: {int(percentual * 100)}%"
