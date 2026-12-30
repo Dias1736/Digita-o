@@ -10,14 +10,27 @@ ctk.set_default_color_theme("blue")
 PASTA = Path(__file__).resolve().parent
 ARQUIVO_PROGRESO = PASTA / "progresso.json"
 
-EXERCICIOS = {
-    "Nível 1 — Teclas centrais": ["asdfg hjklç", "asdfg asdfg", "hjklç hjklç", "asdfg hjklç", "fghj fghj", "aa ss dd ff gg", "hh jj kk ll çç", "asdf hjkl", "fg hj çl", "asdfg hjklç asdfg"],
-    "Nível 2 — Fileira de cima": ["qwerty uiop", "qwerty qwerty", "uiop uiop", "qwe rty uio p", "qq ww ee rr tt", "yy uu ii oo pp", "wert wert", "tyui tyui", "poiuy poiuy", "qwertyuiop"],
-    "Nível 3 — Fileira de baixo": ["zxcvb nm", "zxcvb zxcvb", "nm nm nm", "zxcv bnm", "zz xx cc vv bb", "nn mm nn mm", "xcv xcv", "vbn vbn", "mnbvc mnbvc", "zxcvbnm zxcvbnm"],
-    "Nível 4 — Palavras": ["casa", "teclado", "janela", "escola", "programa", "python", "computador", "aprendizado", "digitação", "desenvolvimento"],
-    "Nível 5 — Frases com acentos e pontuação": ["A prática leva à perfeição.", "Você consegue aprender!", "Atenção: digite com calma.", "Hoje é um ótimo dia para estudar.", "Programar exige lógica e dedicação.", "Açúcar é uma palavra com cedilha?", "O rápido avanço da tecnologia é incrível.", "Olá, como você está?", "Aprender é construir novas oportunidades.", "Digite, revise e continue!"],
-    "Nível 6 — Números e símbolos": ["12345 67890", "09876 54321", "1 + 2 = 3", "10 - 4 = 6", "5 * 3 = 15", "20 / 4 = 5", "R$ 25,90", "2026-12-30", "(123) [456] {789}", "! @ # $ %"]
-}
+AULAS = [
+    ("F e J — posição inicial", "fff jjj fj fjf jfj"),
+    ("D e K", "fff jjj ddd kkk fd jk df kj"),
+    ("S e L", "asdfg hjklç sss lll as sl ds kl"),
+    ("A e Ç", "asdfg hjklç aaa ççç asdf jklç"),
+    ("G e H", "asdfg hjklç fghj gh ghf jhg"),
+    ("Q, W e E", "asdfg hjklç qqq www eee qwe asd"),
+    ("R, T e Y", "asdfg hjklç qwert yyy rrr ttt"),
+    ("U, I e O", "asdfg hjklç qwerty uuu iii ooo"),
+    ("P e revisão superior", "asdfg hjklç qwertyuiop"),
+    ("Z, X e C", "asdfg hjklç qwertyuiop zzz xxx ccc"),
+    ("V, B e N", "asdfg hjklç qwertyuiop zxcv bbb vvv nnn"),
+    ("M e revisão inferior", "asdfg hjklç qwertyuiop zxcvbnm"),
+    ("Revisão de todas as letras", "asdfghjklç qwertyuiop zxcvbnm"),
+    ("Maiúsculas", "ASDFGHJKLÇ QWERTYUIOP ZXCVBNM"),
+    ("Acentos e pontuação", "á é í ó ú à â ê ô ã õ ç . , ; : ! ?"),
+    ("Números e símbolos", "1234567890 ! @ # $ % & * + ="),
+    ("Palavras", "casa teclado escola programa computador digitação"),
+    ("Frases", "Você consegue aprender. A prática leva à perfeição!"),
+    ("Textos", "A digitação melhora com prática. Posicione os dedos e digite com atenção.")
+]
 
 
 CORES = {
@@ -66,10 +79,10 @@ class DigitandoApp(ctk.CTk):
         self.configure(fg_color="#F4F6FA")
 
         self.progresso = carregar_progresso()
-        self.niveis = list(EXERCICIOS.keys())
-        self.nivel_atual = self.niveis[0]
-        self.indice_exercicio = 0
-        self.texto_atual = EXERCICIOS[self.nivel_atual][0]
+        self.aulas = AULAS
+        self.aula_atual = min(self.progresso.get("aula_atual", 0), len(AULAS) - 1)
+        self.texto_atual = AULAS[self.aula_atual][1]
+        self.esconder_letras = False
         self.reiniciar_estado()
         self.criar_interface()
         self.atualizar_tela()
@@ -116,7 +129,7 @@ class DigitandoApp(ctk.CTk):
         ).grid(row=0, column=0, padx=16, pady=(22, 30))
 
         for linha, (simbolo, nome) in enumerate([
-            ("⌂", "Início"), ("▤", "Lições"),
+            ("⌂", "Início"), ("☷", "Aulas"),
             ("◷", "Progresso"), ("⚙", "Configurações")
         ], start=1):
             ctk.CTkButton(
@@ -124,10 +137,7 @@ class DigitandoApp(ctk.CTk):
                 corner_radius=13, fg_color="transparent",
                 hover_color="#EAF1FF", text_color="#526174",
                 font=ctk.CTkFont(size=22),
-                command=lambda n=nome: self.mensagem.configure(
-                    text=f"{n}: seção disponível nesta versão inicial.",
-                    text_color="#2563EB"
-                )
+                command=self.abrir_aulas if nome == "Aulas" else (self.mostrar_progresso if nome == "Progresso" else self.iniciar_pratica)
             ).grid(row=linha, column=0, padx=13, pady=5)
 
         ctk.CTkLabel(
@@ -152,11 +162,6 @@ class DigitandoApp(ctk.CTk):
             topo, text="Treine. Evolua. Digite melhor.",
             text_color="#7B8798", font=ctk.CTkFont(size=13)
         ).grid(row=1, column=0, sticky="w", pady=(2, 0))
-        self.seletor_nivel = ctk.CTkOptionMenu(
-            topo, values=self.niveis, width=245, command=self.mudar_nivel
-        )
-        self.seletor_nivel.set(self.nivel_atual)
-        self.seletor_nivel.grid(row=0, column=1, rowspan=2, sticky="e")
 
         painel = ctk.CTkFrame(
             centro, fg_color="#FFFFFF", corner_radius=24,
