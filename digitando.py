@@ -46,11 +46,18 @@ CORES = {
 }
 
 DEDOS = {
-    "a": "mindinho_esq", "s": "anelar_esq", "d": "medio_esq",
-    "f": "indicador_esq", "g": "indicador_esq",
-    "h": "indicador_dir", "j": "indicador_dir",
-    "k": "medio_dir", "l": "anelar_dir", "ç": "mindinho_dir",
-    " ": "polegar",
+    "a":"mindinho_esq","s":"anelar_esq","d":"medio_esq","f":"indicador_esq","g":"indicador_esq",
+    "h":"indicador_dir","j":"indicador_dir","k":"medio_dir","l":"anelar_dir","ç":"mindinho_dir",
+    "q":"mindinho_esq","w":"anelar_esq","e":"medio_esq","r":"indicador_esq","t":"indicador_esq",
+    "y":"indicador_dir","u":"indicador_dir","i":"medio_dir","o":"anelar_dir","p":"mindinho_dir",
+    "z":"mindinho_esq","x":"anelar_esq","c":"medio_esq","v":"indicador_esq","b":"indicador_esq","n":"indicador_dir","m":"indicador_dir",
+    "1":"mindinho_esq","2":"anelar_esq","3":"medio_esq","4":"indicador_esq","5":"indicador_esq","6":"indicador_dir","7":"indicador_dir","8":"medio_dir","9":"anelar_dir","0":"mindinho_dir",
+    "á":"mindinho_dir","à":"mindinho_dir","ã":"mindinho_dir","â":"mindinho_dir","é":"medio_esq","ê":"medio_esq","í":"medio_dir","ó":"anelar_dir","ô":"anelar_dir","õ":"anelar_dir","ú":"mindinho_dir",
+    ".":"mindinho_dir",",":"medio_dir",";":"anelar_dir",":":"anelar_dir","!":"mindinho_esq","?":"mindinho_esq",
+    "'":"mindinho_dir", "\"":"mindinho_dir", "-":"mindinho_dir","_":"mindinho_dir","=":"mindinho_dir","+":"mindinho_dir",
+    "[":"mindinho_dir","]":"mindinho_dir","{":"mindinho_dir","}":"mindinho_dir","/":"mindinho_dir","\\":"mindinho_dir","|":"mindinho_dir",
+    "@":"anelar_esq","#":"medio_esq","$":"indicador_esq","%":"indicador_esq","&":"indicador_dir","*":"indicador_dir",
+    "(":"anelar_dir",")":"mindinho_dir","<":"medio_dir",">":"medio_dir","^":"mindinho_dir","~":"mindinho_dir","¨":"mindinho_dir"," ":"polegar"
 }
 
 
@@ -234,9 +241,9 @@ class DigitandoApp(ctk.CTk):
         teclado.grid(row=1, column=0, sticky="nsew")
         self.botoes = {}
         self.linhas_teclado = [
-            [("esc","Esc",1),("1","1",1),("2","2",1),("3","3",1),("4","4",1),("5","5",1),("6","6",1),("7","7",1),("8","8",1),("9","9",1),("0","0",1),("-","-",1),("=","=",1),("backspace","⌫",2)],
+            [("quote","\"",1),("1","1",1),("2","2",1),("3","3",1),("4","4",1),("5","5",1),("6","6",1),("7","7",1),("8","8",1),("9","9",1),("0","0",1),("-","-",1),("=","=",1),("backspace","⌫",2)],
             [("tab","Tab",1.5),("q","Q",1),("w","W",1),("e","E",1),("r","R",1),("t","T",1),("y","Y",1),("u","U",1),("i","I",1),("o","O",1),("p","P",1),("´","´",1),("[","[",1),("enter","Enter",1.8)],
-            [("caps","Caps",1.8),("a","A",1),("s","S",1),("d","D",1),("f","F",1),("g","G",1),("h","H",1),("j","J",1),("k","K",1),("l","L",1),("ç","Ç",1),("~","~",1),("] ","]",1)],
+            [("caps","Caps",1.8),("a","A",1),("s","S",1),("d","D",1),("f","F",1),("g","G",1),("h","H",1),("j","J",1),("k","K",1),("l","L",1),("ç","Ç",1),("~","~",1),("]","]",1)],
             [("shift_l","Shift",2.2),("\\","\\",1),("z","Z",1),("x","X",1),("c","C",1),("v","V",1),("b","B",1),("n","N",1),("m","M",1),(",",",",1),(".", ".",1),(";",";",1),("/","/",1),("shift_r","Shift",2.2)],
             [("ctrl","Ctrl",1.5),("win","Win",1.3),("alt","Alt",1.3),(" ","ESPAÇO",6),("altgr","AltGr",1.5),("ctrl_r","Ctrl",1.5)]
         ]
@@ -333,90 +340,17 @@ class DigitandoApp(ctk.CTk):
         ).grid(row=6, column=0, sticky="sw", padx=15, pady=(18, 20))
 
     def ajustar_teclado_virtual(self, evento=None):
-        if not hasattr(self, "teclado_frame"):
+        """Ajusta as teclas usando as fileiras reais do teclado."""
+        if not hasattr(self, "linhas_teclado"):
             return
-        largura = max(300, self.teclado_frame.winfo_width())
-        altura = max(27, min(39, int((self.winfo_height() - 500) / 5)))
-        fonte = max(9, min(13, largura // 100))
-        for botao in self.botoes.values():
-            botao.configure(height=altura, font=ctk.CTkFont(size=fonte, weight="bold"))
-
-    def abrir_aulas(self):
-        janela = ctk.CTkToplevel(self)
-        janela.title("Aulas de digitação")
-        janela.geometry("430x540")
-        lista = ctk.CTkScrollableFrame(janela, label_text="CURSO DE DIGITAÇÃO")
-        lista.pack(fill="both", expand=True, padx=12, pady=12)
-        liberada = self.progresso.get("aula_liberada", 0)
-        feitas = self.progresso.get("aulas_concluidas", [])
-        for i, (titulo, texto) in enumerate(self.aulas):
-            bloqueada = i > liberada
-            rotulo = ("✓ " if i in feitas else ("🔒 " if bloqueada else "▶ ")) + f"{i+1:02d}. {titulo}"
-            ctk.CTkButton(
-                lista, text=rotulo, anchor="w",
-                state="disabled" if bloqueada else "normal",
-                fg_color="#E5E7EB" if bloqueada else "#2563EB",
-                command=lambda indice=i, win=janela: (win.destroy(), self.selecionar_aula(indice))
-            ).pack(fill="x", pady=3)
-
-    def selecionar_aula(self, indice):
-        if indice > self.progresso.get("aula_liberada", 0):
-            return
-        self.aula_atual = indice
-        self.texto_atual = self.aulas[indice][1]
-        self.iniciar_pratica()
-        self.atualizar_tela()
-
-    def mostrar_progresso(self):
-        feitas = len(self.progresso.get("aulas_concluidas", []))
-        self.mensagem.configure(text=f"Aulas concluídas: {feitas} de {len(self.aulas)}.", text_color="#2563EB")
-
-    def alternar_letras(self):
-        if self.aula_atual < 13:
-            self.mensagem.configure(text="Ocultar letras fica disponível nas aulas avançadas.", text_color="#2563EB")
-            return
-        self.esconder_letras = not self.esconder_letras
-        self.botao_esconder.configure(text="Mostrar letras" if self.esconder_letras else "Ocultar letras")
-        for chave, botao in self.botoes.items():
-            if len(chave) == 1 and chave.isalpha():
-                botao.configure(text=" " if self.esconder_letras else chave.upper())
-
-    def indicador(self, pai, titulo, valor, linha):
-        quadro = ctk.CTkFrame(pai, fg_color="#292D38", corner_radius=10)
-        quadro.grid(row=linha, column=0, sticky="ew", padx=12, pady=6)
-        quadro.grid_columnconfigure(0, weight=1)
-
-        ctk.CTkLabel(
-            quadro, text=titulo, text_color="#8B93A3",
-            font=ctk.CTkFont(size=10, weight="bold")
-        ).grid(row=0, column=0, sticky="w", padx=12, pady=(9, 1))
-
-        label = ctk.CTkLabel(
-            quadro, text=valor, text_color="#F9FAFB",
-            font=ctk.CTkFont(size=21, weight="bold")
-        )
-        label.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 9))
-        return label
-
-    def ajustar_teclado_virtual(self, evento=None):
-        """Dimensiona as teclas para caberem na largura disponível."""
-        if not hasattr(self, "botoes"):
-            return
-        largura = self.botoes["a"].master.winfo_width()
-        if largura < 100:
-            return
-        espacamento = 4 * len(self._teclas_visuais)
-        largura_tecla = max(30, min(76, (largura - espacamento) // 13))
-        altura = max(30, min(48, int(largura_tecla * 0.78)))
-        fonte = max(9, min(15, int(largura_tecla * 0.23)))
-        for chave, botao in self.botoes.items():
-            fator = 1.7 if chave == " " else (1.35 if chave == "backspace" else 1.0)
-            botao.configure(
-                width=int(largura_tecla * fator),
-                height=altura,
-                font=ctk.CTkFont(size=fonte, weight="bold")
-            )
-
+        largura = max(280, self.teclado_frame.winfo_width())
+        unidade = max(20, min(43, int((largura - 24) / 15)))
+        altura = max(24, min(34, int(unidade * 0.72)))
+        fonte = max(8, min(11, int(unidade * 0.28)))
+        for faixa, teclas in zip(self.teclado_frame.winfo_children(), self.linhas_teclado):
+            for botao, (chave, legenda, peso) in zip(faixa.winfo_children(), teclas):
+                botao.configure(width=max(25, int(unidade * peso)), height=altura,
+                                font=ctk.CTkFont(size=fonte, weight="bold"))
     def identificar_tecla_visual(self, evento):
         """Identifica letras, espaço, acentos e teclas especiais."""
         char = (evento.char or "").lower()
