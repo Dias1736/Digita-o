@@ -117,6 +117,23 @@ class DigitandoApp(ctk.CTk):
         self.atualizar_tela()
         self.focus_force()
 
+    def iniciar_relogio(self):
+        if self.inicio_tentativa is None:
+            self.inicio_tentativa = time.time()
+        self.atualizar_relogio()
+
+    def atualizar_relogio(self):
+        if self.inicio_tentativa is not None and not self.finalizado:
+            segundos = int(time.time() - self.inicio_tentativa)
+            self.label_tempo.configure(text=f"{segundos // 60:02d}:{segundos % 60:02d}")
+            self.after(1000, self.atualizar_relogio)
+
+    def registrar_resultado(self, precisao, ppm):
+        historico = self.progresso.setdefault("historico", [])
+        historico.append({"aula": self.aula_atual + 1, "ppm": ppm, "precisao": round(precisao, 1), "erros": self.erros})
+        self.progresso["melhor_ppm"] = max(self.progresso.get("melhor_ppm", 0), ppm)
+        self.progresso["melhor_precisao"] = max(self.progresso.get("melhor_precisao", 0), round(precisao, 1))
+        salvar_progresso(self.progresso)
     def criar_interface(self):
         # Grade principal: menu, conteúdo central e painel de desempenho.
         self.grid_columnconfigure(0, minsize=72, weight=0)
@@ -405,35 +422,33 @@ class DigitandoApp(ctk.CTk):
                 self.mostrar_feedback_tecla(tecla_visual, False)
             return "break"
 
-        if tecla_visual == "backspace":
-            self.mostrar_feedback_tecla("backspace", False)
+        if tecla_visual in ("backspace", "enter", "tab", "shift_l", "shift_r", "caps", "ctrl", "ctrl_r", "alt", "altgr"):
             return "break"
-
-        tecla = (evento.char or "").lower()
+        tecla = evento.char or ""
         if not tecla and evento.keysym.lower() == "space":
             tecla = " "
-        if tecla not in DEDOS:
-            if tecla_visual:
-                self.mostrar_feedback_tecla(tecla_visual, False)
+        if not tecla:
             return "break"
-
+        original = self.texto_atual[self.posicao]
+        esperada = original if original.isupper() else original.lower()
+        comparada = tecla if original.isupper() else (tecla.lower() if tecla.isalpha() else tecla)
+        correta = comparada == esperada
         if self.inicio is None:
             self.inicio = time.time()
-
-        esperada = self.texto_atual[self.posicao].lower()
-        correta = tecla == esperada
+            self.iniciar_relogio()
         self.mostrar_feedback_tecla(tecla_visual or tecla, correta)
 
         if not correta:
             self.erros += 1
-            self.mensagem.configure(
-                text=f"Ops! A próxima tecla é {esperada.upper()}. Tente novamente.",
-                text_color="#F87171"
-            )
+            self.erro_atual = tecla
+            self.erros_por_tecla[esperada] = self.erros_por_tecla.get(esperada, 0) + 1
+            self.mensagem.configure(text=f"Você digitou {tecla!r}; tente {esperada!r}.", text_color="#DC2626")
+            self.atualizar_tela()
             self.atualizar_indicadores()
             return "break"
 
         self.acertos += 1
+        self.erro_atual = None
         self.posicao += 1
         if self.posicao == len(self.texto_atual):
             self.concluir_licao()
