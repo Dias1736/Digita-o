@@ -21,6 +21,7 @@ CORES = {
     "medio_dir": "#EF4444",
     "anelar_dir": "#EC4899",
     "mindinho_dir": "#A855F7",
+    "polegar": "#64748B",
 }
 
 DEDOS = {
@@ -28,6 +29,7 @@ DEDOS = {
     "f": "indicador_esq", "g": "indicador_esq",
     "h": "indicador_dir", "j": "indicador_dir",
     "k": "medio_dir", "l": "anelar_dir", "ç": "mindinho_dir",
+    " ": "polegar",
 }
 
 
@@ -143,7 +145,8 @@ class DigitandoApp(ctk.CTk):
         for coluna, tecla in enumerate(DEDOS):
             cor = CORES[DEDOS[tecla]]
             botao = ctk.CTkButton(
-                teclado, text=tecla.upper(), width=65, height=52,
+                teclado, text="ESPAÇO" if tecla == " " else tecla.upper(),
+                width=150 if tecla == " " else 65, height=52,
                 corner_radius=9, fg_color=cor, hover_color=cor,
                 font=ctk.CTkFont(size=19, weight="bold"),
                 state="disabled"
@@ -221,7 +224,7 @@ class DigitandoApp(ctk.CTk):
         if self.finalizado:
             return "break"
         tecla = evento.char.lower()
-        if not tecla or tecla not in DEDOS:
+        if tecla not in DEDOS:
             return "break"
         if self.inicio is None:
             self.inicio = time.time()
