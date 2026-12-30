@@ -524,6 +524,11 @@ class DigitandoApp(ctk.CTk):
         self.area_texto.configure(state="disabled")
 
         proxima = self.texto_atual[self.posicao].lower() if self.posicao < len(self.texto_atual) else None
+        self.label_aula.configure(text=f"AULA {self.aula_atual + 1:02d} • {self.aulas[self.aula_atual][0].upper()}")
+        if self.aula_atual >= 13:
+            self.botao_esconder.grid()
+        else:
+            self.botao_esconder.grid_remove()
         for tecla, botao in self.botoes.items():
             if tecla == self._tecla_feedback:
                 continue
