@@ -73,6 +73,16 @@ class DigitandoApp(ctk.CTk):
         self.inicio = None
         self.finalizado = False
 
+    def iniciar_pratica(self):
+        """Inicia uma nova tentativa da lição e prepara o teclado."""
+        self.reiniciar_estado()
+        self.mensagem.configure(
+            text="Prática iniciada! Digite a sequência exibida.",
+            text_color="#2563EB"
+        )
+        self.atualizar_tela()
+        self.focus_force()
+
     def criar_interface(self):
         # Layout principal: menu lateral, área de treino e métricas.
         self.grid_columnconfigure(0, minsize=72)
