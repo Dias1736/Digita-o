@@ -331,6 +331,55 @@ class DigitandoApp(ctk.CTk):
             font=ctk.CTkFont(size=10)
         ).grid(row=6, column=0, sticky="sw", padx=15, pady=(18, 20))
 
+    def ajustar_teclado_virtual(self, evento=None):
+        if not hasattr(self, "teclado_frame"):
+            return
+        largura = max(300, self.teclado_frame.winfo_width())
+        altura = max(27, min(39, int((self.winfo_height() - 500) / 5)))
+        fonte = max(9, min(13, largura // 100))
+        for botao in self.botoes.values():
+            botao.configure(height=altura, font=ctk.CTkFont(size=fonte, weight="bold"))
+
+    def abrir_aulas(self):
+        janela = ctk.CTkToplevel(self)
+        janela.title("Aulas de digitação")
+        janela.geometry("430x540")
+        lista = ctk.CTkScrollableFrame(janela, label_text="CURSO DE DIGITAÇÃO")
+        lista.pack(fill="both", expand=True, padx=12, pady=12)
+        liberada = self.progresso.get("aula_liberada", 0)
+        feitas = self.progresso.get("aulas_concluidas", [])
+        for i, (titulo, texto) in enumerate(self.aulas):
+            bloqueada = i > liberada
+            rotulo = ("✓ " if i in feitas else ("🔒 " if bloqueada else "▶ ")) + f"{i+1:02d}. {titulo}"
+            ctk.CTkButton(
+                lista, text=rotulo, anchor="w",
+                state="disabled" if bloqueada else "normal",
+                fg_color="#E5E7EB" if bloqueada else "#2563EB",
+                command=lambda indice=i, win=janela: (win.destroy(), self.selecionar_aula(indice))
+            ).pack(fill="x", pady=3)
+
+    def selecionar_aula(self, indice):
+        if indice > self.progresso.get("aula_liberada", 0):
+            return
+        self.aula_atual = indice
+        self.texto_atual = self.aulas[indice][1]
+        self.iniciar_pratica()
+        self.atualizar_tela()
+
+    def mostrar_progresso(self):
+        feitas = len(self.progresso.get("aulas_concluidas", []))
+        self.mensagem.configure(text=f"Aulas concluídas: {feitas} de {len(self.aulas)}.", text_color="#2563EB")
+
+    def alternar_letras(self):
+        if self.aula_atual < 13:
+            self.mensagem.configure(text="Ocultar letras fica disponível nas aulas avançadas.", text_color="#2563EB")
+            return
+        self.esconder_letras = not self.esconder_letras
+        self.botao_esconder.configure(text="Mostrar letras" if self.esconder_letras else "Ocultar letras")
+        for chave, botao in self.botoes.items():
+            if len(chave) == 1 and chave.isalpha():
+                botao.configure(text=" " if self.esconder_letras else chave.upper())
+
     def indicador(self, pai, titulo, valor, linha):
         quadro = ctk.CTkFrame(pai, fg_color="#292D38", corner_radius=10)
         quadro.grid(row=linha, column=0, sticky="ew", padx=12, pady=6)
@@ -518,46 +567,33 @@ class DigitandoApp(ctk.CTk):
 
     def concluir_licao(self):
         self.finalizado = True
-        self.atualizar_tela()
-        minutos = max((time.time() - self.inicio) / 60, 0.001)
-        ppm = int((self.acertos / 5) / minutos)
-        self.progresso["licoes_concluidas"] = (
-            self.progresso.get("licoes_concluidas", 0) + 1
-        )
-        self.progresso["melhor_ppm"] = max(
-            self.progresso.get("melhor_ppm", 0), ppm
-        )
-        try:
-            salvar_progresso(self.progresso)
-            mensagem = "Parabéns! Você concluiu a lição. Continue praticando!"
-        except OSError:
-            mensagem = "Lição concluída! Não foi possível salvar o progresso."
-        self.mensagem.configure(text=mensagem, text_color="#34D399")
-        self.after(900, self.proximo_exercicio)
-
-    def mudar_nivel(self, nivel):
-        self.nivel_atual = nivel
-        self.indice_exercicio = 0
-        self.texto_atual = EXERCICIOS[nivel][0]
-        self.iniciar_pratica()
-
-    def proximo_exercicio(self):
-        if not self.finalizado:
-            return
-        lista = EXERCICIOS[self.nivel_atual]
-        if self.indice_exercicio + 1 < len(lista):
-            self.indice_exercicio += 1
-            self.texto_atual = lista[self.indice_exercicio]
-            self.iniciar_pratica()
-            self.mensagem.configure(
-                text=f"Exercício {self.indice_exercicio + 1} de {len(lista)}.",
-                text_color="#2563EB"
+        total = self.acertos + self.erros
+        precisao = self.acertos / total * 100 if total else 100
+        if precisao >= 90:
+            feitas = set(self.progresso.get("aulas_concluidas", []))
+            feitas.add(self.aula_atual)
+            self.progresso["aulas_concluidas"] = sorted(feitas)
+            self.progresso["aula_liberada"] = max(
+                self.progresso.get("aula_liberada", 0),
+                min(self.aula_atual + 1, len(self.aulas) - 1)
             )
+            self.progresso["aula_atual"] = min(self.aula_atual + 1, len(self.aulas) - 1)
+            self.progresso["licoes_concluidas"] = len(feitas)
+            try:
+                salvar_progresso(self.progresso)
+                self.mensagem.configure(text=f"Aula concluída com {precisao:.1f}%! Próxima aula liberada.", text_color="#16A36A")
+            except OSError:
+                self.mensagem.configure(text="Aula concluída, mas não foi possível salvar o progresso.", text_color="#DC2626")
+            self.after(1200, self.avancar_aula)
         else:
-            self.mensagem.configure(
-                text=f"Você concluiu os 10 exercícios de {self.nivel_atual}!",
-                text_color="#16A36A"
-            )
+            self.mensagem.configure(text=f"Precisão: {precisao:.1f}%. É necessário atingir 90%. Tente novamente.", text_color="#DC2626")
+            self.after(1400, self.iniciar_pratica)
+
+    def avancar_aula(self):
+        if self.aula_atual + 1 < len(self.aulas):
+            self.selecionar_aula(self.aula_atual + 1)
+        else:
+            self.mensagem.configure(text="Você concluiu todo o curso!", text_color="#16A36A")
 
     def reiniciar_licao(self):
         self.reiniciar_estado()
