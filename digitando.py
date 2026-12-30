@@ -240,7 +240,7 @@ class DigitandoApp(ctk.CTk):
                 corner_radius=9, fg_color="#F8FAFC",
                 hover_color="#EAF1FF", text_color="#334155",
                 border_width=1, border_color="#D9E0E8",
-                font=ctk.CTkFont(size=13, weight="bold"),
+                font=ctk.CTkFont(size=18, weight="bold"),
                 state="disabled"
             )
             botao.grid(row=0, column=coluna, sticky="ew", padx=2, pady=3)
@@ -419,7 +419,7 @@ class DigitandoApp(ctk.CTk):
         if self.inicio is None:
             self.inicio = time.time()
 
-        esperada = self.texto_atual[self.posicao]
+        esperada = self.texto_atual[self.posicao].lower()
         correta = tecla == esperada
         self.mostrar_feedback_tecla(tecla_visual or tecla, correta)
 
@@ -474,7 +474,7 @@ class DigitandoApp(ctk.CTk):
                     border_color="#D9E0E8"
                 )
         if proxima is not None:
-            dedo = DEDOS[proxima].replace("_", " ")
+            dedo = DEDOS.get(proxima, "teclado").replace("_", " ")
             dedo = "Polegar" if proxima == " " else dedo.title()
             nome_tecla = "ESPAÇO" if proxima == " " else proxima.upper()
             self.label_dedo.configure(text=f"Próxima tecla: {nome_tecla}  •  Dedo: {dedo}")
