@@ -508,6 +508,27 @@ class DigitandoApp(ctk.CTk):
             font=ctk.CTkFont(size=10)
         ).grid(row=6, column=0, sticky="sw", padx=15, pady=(18, 20))
 
+    def indicador(self, pai, titulo, valor, linha):
+        """Cria um cartão de desempenho e devolve o rótulo do valor."""
+        cartao = ctk.CTkFrame(
+            pai, fg_color="#F8FAFD", corner_radius=14,
+            border_width=1, border_color="#E6EAF0"
+        )
+        cartao.grid(row=linha, column=0, sticky="ew", padx=12, pady=5)
+        cartao.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(
+            cartao, text=titulo.upper(), text_color="#7B8798",
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).grid(row=0, column=0, sticky="w", padx=13, pady=(9, 1))
+
+        rotulo_valor = ctk.CTkLabel(
+            cartao, text=valor, text_color="#182230",
+            font=ctk.CTkFont(size=20, weight="bold")
+        )
+        rotulo_valor.grid(row=1, column=0, sticky="w", padx=13, pady=(0, 9))
+        return rotulo_valor
+
     def ajustar_teclado_virtual(self, evento=None):
         """Ajusta as teclas usando as fileiras reais do teclado."""
         if not hasattr(self, "linhas_teclado"):
