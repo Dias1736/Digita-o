@@ -10,6 +10,7 @@ Aplicativo de treinamento de digitação para Windows, feito em Python com Custo
 - Aulas liberadas conforme o avanço, com meta de pelo menos 90% de precisão.
 - Histórico local de tentativas, melhor velocidade e melhor precisão.
 - Opção de ocultar as letras do teclado virtual nas aulas avançadas.
+- Temas claro, escuro e automático, com preferência salva localmente.
 
 ## Requisitos
 
@@ -47,7 +48,7 @@ Clique em **Iniciar prática** e digite o texto mostrado. Use **Aulas** para vol
 
 ## Progresso e privacidade
 
-O programa guarda aulas concluídas, aula atual e resultados localmente em `progresso.json`, na pasta do projeto. Não há conta, login, envio de dados ou sincronização com a nuvem. Para fazer uma cópia, feche o programa e copie esse arquivo. Apagá-lo reinicia o progresso.
+O programa guarda aulas concluídas, aula atual, tema e resultados localmente em `progresso.json`. Ao executar o código-fonte, o arquivo fica na pasta do projeto. No executável criado pelo PyInstaller, fica em `%APPDATA%\\Digitando`, fora da pasta temporária interna do executável. Não há conta, login, envio de dados ou sincronização com a nuvem. Para fazer uma cópia, feche o programa e copie esse arquivo. Apagá-lo reinicia o progresso.
 
 ## Criar um executável
 
@@ -58,7 +59,7 @@ python -m pip install pyinstaller
 python -m PyInstaller --noconfirm --onefile --windowed --name Digitando digitando.py
 ```
 
-O arquivo será criado em `dist\Digitando.exe`. O progresso continuará sendo gravado em `progresso.json` na pasta do executável; use uma pasta em que sua conta do Windows tenha permissão de gravação.
+O arquivo será criado em `dist\Digitando.exe`. O progresso do executável será gravado em `%APPDATA%\\Digitando\\progresso.json`.
 
 ## Solução de problemas
 
