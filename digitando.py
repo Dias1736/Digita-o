@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 import time
 from pathlib import Path
 import tkinter as tk
@@ -8,7 +10,12 @@ ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
 PASTA = Path(__file__).resolve().parent
-ARQUIVO_PROGRESO = PASTA / "progresso.json"
+if getattr(sys, "frozen", False):
+    PASTA_DADOS = Path(os.environ.get("APPDATA", Path.home())) / "Digitando"
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+else:
+    PASTA_DADOS = PASTA
+ARQUIVO_PROGRESO = PASTA_DADOS / "progresso.json"
 
 AULAS = [
     ("F e J — posição inicial", "fff jjj fj fjf jfj"),
@@ -86,6 +93,10 @@ class DigitandoApp(ctk.CTk):
         self.configure(fg_color="#F4F6FA")
 
         self.progresso = carregar_progresso()
+        self.aparencia = self.progresso.get("aparencia", "light")
+        if self.aparencia not in ("light", "dark", "system"):
+            self.aparencia = "light"
+        ctk.set_appearance_mode(self.aparencia)
         self.aulas = AULAS
         self.aula_atual = min(self.progresso.get("aula_atual", 0), len(AULAS) - 1)
         self.texto_atual = AULAS[self.aula_atual][1]
@@ -148,6 +159,48 @@ class DigitandoApp(ctk.CTk):
             self.progresso.get("melhor_precisao", 0), round(precisao, 1)
         )
         salvar_progresso(self.progresso)
+    def abrir_configuracoes(self):
+        """Abre as preferências visuais do aplicativo."""
+        janela = ctk.CTkToplevel(self)
+        janela.title("Configurações")
+        janela.geometry("360x190")
+        janela.resizable(False, False)
+        janela.transient(self)
+        janela.grab_set()
+
+        ctk.CTkLabel(
+            janela, text="Aparência do aplicativo",
+            font=ctk.CTkFont(size=18, weight="bold")
+        ).pack(anchor="w", padx=22, pady=(24, 8))
+        ctk.CTkLabel(
+            janela, text="Escolha o tema claro, escuro ou o tema do sistema."
+        ).pack(anchor="w", padx=22, pady=(0, 12))
+
+        opcoes = {"Claro": "light", "Escuro": "dark", "Sistema": "system"}
+        valor_atual = next(
+            (nome for nome, valor in opcoes.items() if valor == self.aparencia),
+            "Claro"
+        )
+        seletor = ctk.CTkOptionMenu(
+            janela,
+            values=list(opcoes),
+            command=lambda nome: self.alterar_aparencia(opcoes[nome]),
+        )
+        seletor.pack(anchor="w", padx=22, pady=(0, 18))
+        seletor.set(valor_atual)
+
+    def alterar_aparencia(self, aparencia):
+        self.aparencia = aparencia
+        ctk.set_appearance_mode(aparencia)
+        self.progresso["aparencia"] = aparencia
+        try:
+            salvar_progresso(self.progresso)
+        except OSError:
+            self.mensagem.configure(
+                text="Tema alterado, mas não foi possível salvar a preferência.",
+                text_color="#DC2626"
+            )
+
     def abrir_aulas(self):
         """Abre a lista de aulas e permite selecionar uma aula liberada."""
         janela = ctk.CTkToplevel(self)
@@ -255,7 +308,12 @@ class DigitandoApp(ctk.CTk):
                 corner_radius=13, fg_color="transparent",
                 hover_color="#EAF1FF", text_color="#526174",
                 font=ctk.CTkFont(size=22),
-                command=self.abrir_aulas if nome == "Aulas" else (self.mostrar_progresso if nome == "Progresso" else self.iniciar_pratica)
+                command=(
+                    self.iniciar_pratica if nome == "Início"
+                    else self.abrir_aulas if nome == "Aulas"
+                    else self.mostrar_progresso if nome == "Progresso"
+                    else self.abrir_configuracoes
+                )
             ).grid(row=linha, column=0, padx=13, pady=5)
 
         ctk.CTkLabel(
