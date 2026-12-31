@@ -17,6 +17,13 @@ else:
     PASTA_DADOS = PASTA
 ARQUIVO_PROGRESO = PASTA_DADOS / "progresso.json"
 
+TECLAS_DE_CONTROLE = {
+    "shift_l", "shift_r", "caps_lock", "control_l", "control_r",
+    "alt_l", "alt_r", "iso_level3_shift",
+    "dead_acute", "dead_grave", "dead_tilde", "dead_circumflex",
+    "dead_diaeresis",
+}
+
 AULAS = [
     ("F e J — posição inicial", "fff jjj fj fjf jfj"),
     ("D e K", "fff jjj ddd kkk fd jk df kj"),
@@ -409,6 +416,7 @@ class DigitandoApp(ctk.CTk):
         teclado = ctk.CTkFrame(teclado_box, fg_color="transparent")
         teclado.grid(row=1, column=0, sticky="nsew")
         self.botoes = {}
+        self._teclas_visuais = self.botoes
         self.linhas_teclado = [
             [("quote","\"",1),("1","1",1),("2","2",1),("3","3",1),("4","4",1),("5","5",1),("6","6",1),("7","7",1),("8","8",1),("9","9",1),("0","0",1),("-","-",1),("=","=",1),("backspace","⌫",2)],
             [("tab","Tab",1.5),("q","Q",1),("w","W",1),("e","E",1),("r","R",1),("t","T",1),("y","Y",1),("u","U",1),("i","I",1),("o","O",1),("p","P",1),("´","´",1),("[","[",1),("enter","Enter",1.8)],
@@ -430,7 +438,8 @@ class DigitandoApp(ctk.CTk):
                     state="disabled"
                 )
                 botao.grid(row=0, column=coluna, sticky="ew", padx=2, pady=2)
-                self.botoes[chave.strip()] = botao
+                chave_visual = " " if chave.isspace() else chave.strip()
+                self._teclas_visuais[chave_visual] = botao
         self.teclado_frame = teclado
         teclado.bind("<Configure>", self.ajustar_teclado_virtual)
         self.after(150, self.ajustar_teclado_virtual)
@@ -530,17 +539,24 @@ class DigitandoApp(ctk.CTk):
         return rotulo_valor
 
     def ajustar_teclado_virtual(self, evento=None):
-        """Ajusta as teclas usando as fileiras reais do teclado."""
-        if not hasattr(self, "linhas_teclado"):
+        """Ajusta cada tecla pela largura disponível, sem depender da ordem dos widgets."""
+        if not hasattr(self, "_teclas_visuais") or not hasattr(self, "linhas_teclado"):
             return
         largura = max(280, self.teclado_frame.winfo_width())
         unidade = max(20, min(43, int((largura - 24) / 15)))
         altura = max(24, min(34, int(unidade * 0.72)))
         fonte = max(8, min(11, int(unidade * 0.28)))
-        for faixa, teclas in zip(self.teclado_frame.winfo_children(), self.linhas_teclado):
-            for botao, (chave, legenda, peso) in zip(faixa.winfo_children(), teclas):
-                botao.configure(width=max(25, int(unidade * peso)), height=altura,
-                                font=ctk.CTkFont(size=fonte, weight="bold"))
+        for teclas in self.linhas_teclado:
+            for chave, _legenda, peso in teclas:
+                chave_visual = " " if chave.isspace() else chave.strip()
+                botao = self._teclas_visuais.get(chave_visual)
+                if botao is None:
+                    continue
+                botao.configure(
+                    width=max(25, int(unidade * peso)),
+                    height=altura,
+                    font=ctk.CTkFont(size=fonte, weight="bold")
+                )
     def identificar_tecla_visual(self, evento):
         """Identifica letras, espaço, acentos e teclas especiais."""
         char = (evento.char or "").lower()
@@ -588,6 +604,10 @@ class DigitandoApp(ctk.CTk):
         self.atualizar_tela()
 
     def tecla_pressionada(self, evento):
+        keysym = (evento.keysym or "").lower()
+        if keysym in TECLAS_DE_CONTROLE:
+            return "break"
+
         tecla_visual = self.identificar_tecla_visual(evento)
 
         if self.finalizado:
