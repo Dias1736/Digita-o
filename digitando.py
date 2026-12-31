@@ -99,10 +99,17 @@ class DigitandoApp(ctk.CTk):
         self.after(200, self.focus_force)
 
     def reiniciar_estado(self):
+        if getattr(self, "_relogio_after", None) is not None:
+            try:
+                self.after_cancel(self._relogio_after)
+            except tk.TclError:
+                pass
         self.posicao = 0
         self.acertos = 0
         self.erros = 0
+        self.erros_por_tecla = {}
         self.inicio = None
+        self._relogio_after = None
         self.finalizado = False
         self._feedback_after = None
         self._tecla_feedback = None
@@ -118,21 +125,28 @@ class DigitandoApp(ctk.CTk):
         self.focus_force()
 
     def iniciar_relogio(self):
-        if self.inicio_tentativa is None:
-            self.inicio_tentativa = time.time()
+        """Atualiza o cronômetro usando o início da tentativa atual."""
         self.atualizar_relogio()
 
     def atualizar_relogio(self):
-        if self.inicio_tentativa is not None and not self.finalizado:
-            segundos = int(time.time() - self.inicio_tentativa)
+        if self.inicio is not None and not self.finalizado:
+            segundos = int(time.time() - self.inicio)
             self.label_tempo.configure(text=f"{segundos // 60:02d}:{segundos % 60:02d}")
-            self.after(1000, self.atualizar_relogio)
+            self._relogio_after = self.after(1000, self.atualizar_relogio)
 
     def registrar_resultado(self, precisao, ppm):
+        """Armazena uma tentativa concluída e atualiza os melhores resultados."""
         historico = self.progresso.setdefault("historico", [])
-        historico.append({"aula": self.aula_atual + 1, "ppm": ppm, "precisao": round(precisao, 1), "erros": self.erros})
+        historico.append({
+            "aula": self.aula_atual + 1,
+            "ppm": ppm,
+            "precisao": round(precisao, 1),
+            "erros": self.erros,
+        })
         self.progresso["melhor_ppm"] = max(self.progresso.get("melhor_ppm", 0), ppm)
-        self.progresso["melhor_precisao"] = max(self.progresso.get("melhor_precisao", 0), round(precisao, 1))
+        self.progresso["melhor_precisao"] = max(
+            self.progresso.get("melhor_precisao", 0), round(precisao, 1)
+        )
         salvar_progresso(self.progresso)
     def abrir_aulas(self):
         """Abre a lista de aulas e permite selecionar uma aula liberada."""
@@ -196,8 +210,8 @@ class DigitandoApp(ctk.CTk):
         melhor_ppm = self.progresso.get("melhor_ppm", 0)
         melhor_precisao = self.progresso.get("melhor_precisao", 0)
         resumo = (
-            f"Aulas concluídas: {concluidas}/{total}\\n"
-            f"Melhor velocidade: {melhor_ppm} PPM\\n"
+            f"Aulas concluídas: {concluidas}/{total}\n"
+            f"Melhor velocidade: {melhor_ppm} PPM\n"
             f"Melhor precisão: {melhor_precisao}%"
         )
         self.mensagem.configure(text=resumo, text_color="#2563EB")
@@ -604,6 +618,14 @@ class DigitandoApp(ctk.CTk):
         self.finalizado = True
         total = self.acertos + self.erros
         precisao = self.acertos / total * 100 if total else 100
+        minutos = max((time.time() - self.inicio) / 60, 0.001) if self.inicio else 0.001
+        ppm = int((self.acertos / 5) / minutos)
+        try:
+            self.registrar_resultado(precisao, ppm)
+            erro_salvamento = False
+        except OSError:
+            erro_salvamento = True
+
         if precisao >= 90:
             feitas = set(self.progresso.get("aulas_concluidas", []))
             feitas.add(self.aula_atual)
@@ -616,17 +638,30 @@ class DigitandoApp(ctk.CTk):
             self.progresso["licoes_concluidas"] = len(feitas)
             try:
                 salvar_progresso(self.progresso)
-                self.mensagem.configure(text=f"Aula concluída com {precisao:.1f}%! Próxima aula liberada.", text_color="#16A36A")
+                erro_salvamento = False
             except OSError:
-                self.mensagem.configure(text="Aula concluída, mas não foi possível salvar o progresso.", text_color="#DC2626")
+                erro_salvamento = True
+            if erro_salvamento:
+                self.mensagem.configure(
+                    text="Aula concluída, mas não foi possível salvar o progresso.",
+                    text_color="#DC2626"
+                )
+            else:
+                self.mensagem.configure(
+                    text=f"Aula concluída com {precisao:.1f}%! Próxima aula liberada.",
+                    text_color="#16A36A"
+                )
             self.after(1200, self.avancar_aula)
         else:
-            self.mensagem.configure(text=f"Precisão: {precisao:.1f}%. É necessário atingir 90%. Tente novamente.", text_color="#DC2626")
+            mensagem = f"Precisão: {precisao:.1f}%. É necessário atingir 90%. Tente novamente."
+            if erro_salvamento:
+                mensagem += " A tentativa não foi salva."
+            self.mensagem.configure(text=mensagem, text_color="#DC2626")
             self.after(1400, self.iniciar_pratica)
 
     def avancar_aula(self):
         if self.aula_atual + 1 < len(self.aulas):
-            self.selecionar_aula(self.aula_atual + 1)
+            self._selecionar_aula_da_lista(self.aula_atual + 1)
         else:
             self.mensagem.configure(text="Você concluiu todo o curso!", text_color="#16A36A")
 
